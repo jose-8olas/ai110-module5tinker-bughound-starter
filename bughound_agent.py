@@ -187,19 +187,38 @@ class BugHoundAgent:
 
         return None
 
-    def _normalize_issues(self, arr: List[Any]) -> List[Dict[str, str]]:
+    # UPDATED: Added stricter validation to prevent incomplete or invalid
+    # LLM-generated issues from being accepted. Invalid responses trigger
+    # the existing heuristic fallback in analyze().
+    def _normalize_issues(self, arr: List[Any]) -> Optional[List[Dict[str, str]]]:
         issues: List[Dict[str, str]] = []
+        valid_severities = {"Low", "Medium", "High"}
+
         for item in arr:
             if not isinstance(item, dict):
-                continue
-            issues.append(
-                {
-                    "type": str(item.get("type", "Issue")),
-                    "severity": str(item.get("severity", "Unknown")),
-                    "msg": str(item.get("msg", "")).strip(),
-                }
-            )
+                return None
+
+            issue_type = item.get("type")
+            severity = item.get("severity")
+            msg = item.get("msg")
+
+            if not all(
+                isinstance(value, str) and value.strip()
+                for value in (issue_type, severity, msg)
+            ):
+                return None
+
+            if severity.strip() not in valid_severities:
+                return None
+
+            issues.append({
+                "type": issue_type.strip(),
+                "severity": severity.strip(),
+                "msg": msg.strip()
+            })
+
         return issues
+
 
     def _try_json_loads(self, s: str) -> Any:
         try:
