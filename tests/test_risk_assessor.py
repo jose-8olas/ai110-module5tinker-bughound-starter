@@ -46,3 +46,31 @@ def test_missing_return_is_penalized():
     )
     assert risk["score"] < 100
     assert any("Return" in r or "return" in r for r in risk["reasons"])
+
+def test_over_editing_is_flagged_as_high_risk():
+    original = (
+        "def calculate_total(price, tax):\n"
+        "    subtotal = price * 2\n"
+        "    total = subtotal + tax\n"
+        "    return total\n"
+    )
+
+    fixed = (
+        "def generate_message(user, status):\n"
+        "    greeting = 'Welcome'\n"
+        "    message = greeting + status\n"
+        "    return message\n"
+    )
+
+    risk = assess_risk(
+        original_code=original,
+        fixed_code=fixed,
+        issues=[],
+    )
+
+    assert risk["score"] < 100
+    assert risk["should_autofix"] is False
+    assert any(
+        "changes too much" in reason
+        for reason in risk["reasons"]
+    )

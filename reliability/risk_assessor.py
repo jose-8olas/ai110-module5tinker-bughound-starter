@@ -1,4 +1,6 @@
+
 from typing import Dict, List
+from difflib import SequenceMatcher
 
 
 def assess_risk(
@@ -61,6 +63,21 @@ def assess_risk(
         # This is usually good, but still risky.
         score -= 15
         reasons.append("Bare except was modified, verify correctness.")
+
+    # ----------------------------
+    # Over-editing guardrail
+    # ----------------------------
+    similarity = SequenceMatcher(
+        None,
+        original_code.strip(),
+        fixed_code.strip()
+    ).ratio()
+
+    if similarity < 0.5:
+        score -= 40
+        reasons.append(
+            "Proposed fix changes too much of the original code."
+        )
 
     # ----------------------------
     # Clamp score
